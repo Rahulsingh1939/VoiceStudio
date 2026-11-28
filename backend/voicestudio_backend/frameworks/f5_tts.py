@@ -1,0 +1,90 @@
+from .base import Framework, Input, Param, Step, Task
+
+F5_VERSION = Param("f5_version", "F5-TTS git tag/branch", "select", "1.2.0",
+                   options=["1.2.0", "main"], advanced=True,
+                   help="Pinned release by default; 'main' tracks upstream and may change.")
+
+TRAIN = Task(
+    id="train",
+    label="Fine-tune voice",
+    description="Fine-tune F5TTS_v1_Base on your recordings. Best with 10-60 min of clean speech.",
+    scripts=["f5_tts_train.py"],
+    recommended_gpu="A100",
+    eta="~20-60 min on A100/G4, several hours on T4",
+    inputs=[Input("audio", "Training audio", "audio",
+                  help="One long recording of a single speaker (WAV, MP3, M4A, FLAC).")],
+    steps=[
+        Step("setup", "Install F5-TTS", "Clone F5-TTS and install dependencies on the VM."),
+        Step("isolate_vocals", "Isolate vocals (Demucs)",
+             "Strip music and background noise before training.", optional=True, default=False),
+        Step("normalize", "Normalize audio", "24 kHz mono, loudness-normalized to -16 LUFS."),
+        Step("transcribe", "Slice & transcribe", "Whisper + VAD cut the audio into 2-15 s clips with text."),
+        Step("prepare", "Build dataset", "Pack clips into F5-TTS Arrow format."),
+        Step("train", "Fine-tune", "Train with mixed precision (bf16 where supported)."),
+        Step("sample", "Render test sample", "Synthesize a sentence with the new voice.",
+             optional=True, default=True),
+        Step("package", "Package model", "Zip weights, vocab and a reference clip for download."),
+    ],
+    params=[
+        Param("epochs", "Epochs", "int", 150, min=1, max=2000,
+              help="~150 for 30-40 min of audio. Fewer epochs for more data."),
+        Param("learning_rate", "Learning rate", "float", 1.5e-5, min=1e-7, max=1e-3, step=1e-6),
+        Param("save_per_updates", "Checkpoint every N updates", "int", 150, min=10, max=100000,
+              advanced=True),
+        Param("warmup_updates", "Warm-up updates", "int", 50, min=0, max=10000, advanced=True),
+        Param("batch_frames", "Batch size (mel frames)", "int", 0, min=0, max=200000, advanced=True,
+              help="0 = choose from GPU memory."),
+        Param("max_samples", "Max samples per batch", "int", 0, min=0, max=1024, advanced=True,
+              help="0 = choose from GPU memory."),
+        Param("language", "Transcription language", "select", "auto",
+              options=["auto", "en", "zh", "hi", "es", "fr", "de", "ja", "ko", "pt", "ru", "it"],
+              help="F5TTS_v1_Base was pre-trained on English and Chinese."),
+        Param("whisper_model", "Whisper model", "select", "large-v3-turbo",
+              options=["large-v3-turbo", "large-v3", "medium", "small"], advanced=True),
+        Param("min_clip_seconds", "Min clip length (s)", "float", 2.0, min=0.5, max=10, advanced=True),
+        Param("max_clip_seconds", "Max clip length (s)", "float", 15.0, min=3, max=30, advanced=True),
+        Param("sample_text", "Test sentence", "textarea",
+              "Hello! This is my cloned voice, generated with VoiceStudio."),
+        Param("export_fp16", "Export weights in fp16", "bool", True, advanced=True,
+              help="Halves the download size; quality is unchanged for inference."),
+        F5_VERSION,
+    ],
+)
+
+INFER = Task(
+    id="infer",
+    label="Text to speech",
+    description="Speak any text in a fine-tuned voice, or zero-shot from a short reference clip.",
+    scripts=["f5_tts_infer.py"],
+    recommended_gpu="T4",
+    eta="~3-6 min including setup",
+    inputs=[
+        Input("voice", "Trained voice", "voice", required=False,
+              help="A fine-tuned F5-TTS voice. Leave empty for zero-shot cloning."),
+        Input("ref_audio", "Reference clip", "audio", required=False,
+              help="5-12 s of the target speaker. Required for zero-shot."),
+    ],
+    steps=[
+        Step("setup", "Install F5-TTS"),
+        Step("synthesize", "Synthesize speech"),
+    ],
+    params=[
+        Param("text", "Text to speak", "textarea", "Once upon a time, in a digital kingdom, there lived a little robot."),
+        Param("ref_text", "Reference transcript", "text", "",
+              help="Exact words spoken in the reference clip. Empty = transcribe automatically."),
+        Param("nfe_step", "Quality (NFE steps)", "int", 32, min=8, max=64),
+        Param("cfg_strength", "CFG strength", "float", 2.0, min=0, max=10, step=0.1, advanced=True),
+        Param("speed", "Speed", "float", 1.0, min=0.5, max=2.0, step=0.05),
+        Param("remove_silence", "Trim long silences", "bool", False, advanced=True),
+        F5_VERSION,
+    ],
+)
+
+F5_TTS = Framework(
+    id="f5_tts",
+    name="F5-TTS",
+    category="Text-to-speech voice cloning",
+    description="Flow-matching TTS. Fine-tune on your recordings, or clone zero-shot from a few seconds of audio.",
+    homepage="https://github.com/SWivid/F5-TTS",
+    tasks={"train": TRAIN, "infer": INFER},
+)

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VoiceStudio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#18181B" />
+          <path d="M7 16h2M11 11v10M15 7v18M19 10v12M23 13v6M26 16h0" stroke="#DECFA8" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+        <span class="brand-name">Voice<span>Studio</span></span>
+        <span class="badge-pro">Pro</span>
+      </div>
+      <div class="engine-chip" id="engine-chip">
+        <span class="row" style="gap:6px"><span class="dot" id="engine-dot"></span><span id="engine-label">Starting…</span></span>
+        <span id="engine-gpu">Colab GPU</span>
+      </div>
+      <nav id="nav">
+        <a href="#/clone" data-page="clone">
+          <svg viewBox="0 0 24 24"><path d="M19 11a7 7 0 01-14 0m7 7v4m-4 0h8M12 14a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Voice Cloning
+        </a>
+        <a href="#/generate" data-page="generate">
+          <svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Generate
+        </a>
+        <a href="#/library" data-page="library">
+          <svg viewBox="0 0 24 24"><path d="M12 6.25v13m0-13C10.8 5.5 9.2 5 7.5 5S4.2 5.5 3 6.25v13C4.2 18.5 5.75 18 7.5 18s3.3.5 4.5 1.25m0-13C13.2 5.5 14.75 5 16.5 5s3.3.5 4.5 1.25v13C19.8 18.5 18.25 18 16.5 18s-3.3.5-4.5 1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Voice Library
+        </a>
+        <a href="#/jobs" data-page="jobs">
+          <svg viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Jobs <span class="count hidden" id="running-count">0</span>
+        </a>
+        <a href="#/settings" data-page="settings">
+          <svg viewBox="0 0 24 24"><path d="M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 002.6 1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 001 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 00-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 00-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 00-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 00-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 001-2.6c-.9-1.5.8-3.3 2.4-2.4a1.7 1.7 0 002.6-1z" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          Settings
+        </a>
+      </nav>
+    </div>
+    <div class="account-card" id="account-card">
+      <h4><span class="dot" id="acct-dot"></span> Google Colab</h4>
+      <p id="acct-text">Checking connection…</p>
+      <button class="btn dark sm" style="width:100%" id="acct-btn" type="button">Connect Google account</button>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div class="chips">
+        <span class="chip"><span class="dot run" style="background:#f59e0b;box-shadow:none;animation:none"></span><span id="page-title">Voice Cloning Studio</span></span>
+        <span class="tag" id="chip-colab">Colab: –</span>
+        <span class="tag" id="chip-gpu">GPU: –</span>
+      </div>
+      <div class="row">
+        <span class="mono" style="font-size:11px;color:var(--muted)" id="usage-text"></span>
+        <button class="btn sm" id="usage-btn" type="button" title="Show Colab compute-unit balance">Compute units</button>
+      </div>
+    </header>
+    <div class="content" id="view"><div class="boot">Starting VoiceStudio…</div></div>
+  </main>
+
+  <div class="toast-wrap" id="toasts"></div>
+  <script src="app.js"></script>
+</body>
+</html>
