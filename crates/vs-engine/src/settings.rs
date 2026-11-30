@@ -49,7 +49,7 @@ pub struct SettingsPatch {
     pub high_mem: Option<bool>,
 }
 
-/// 	4,  A100  -> T4, A100; None for anything Colab does not offer.
+/// Normalise a GPU name ("t4", " A100 ") to upper case; None for anything Colab does not offer.
 fn normalize_gpu(text: &str) -> Option<String> {
     let upper = text.trim().to_ascii_uppercase();
     GPU_CHOICES.iter().any(|choice| choice.eq_ignore_ascii_case(&upper)).then_some(upper)
