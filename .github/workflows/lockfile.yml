@@ -21,7 +21,7 @@ jobs:
       - run: cargo fmt --all
       - run: |
           sudo apt-get update
-          sudo apt-get install -y libdbus-1-dev pkg-config
+          sudo apt-get install -y libdbus-1-dev pkg-config libwebkit2gtk-4.1-dev librsvg2-dev patchelf
       - run: cargo generate-lockfile
         if: hashFiles('Cargo.lock') == ''
       - run: cargo fetch

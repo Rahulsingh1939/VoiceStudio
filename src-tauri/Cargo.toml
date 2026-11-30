@@ -1,21 +1,41 @@
 [package]
 name = "voicestudio"
-version = "0.1.0"
-description = "VoiceStudio – voice cloning desktop app that trains on Google Colab GPUs"
-edition = "2021"
-license = "MIT"
+description = "VoiceStudio desktop app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+default-run = "voicestudio"
 
 [lib]
 name = "voicestudio_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+path = "src/lib.rs"
+
+[[bin]]
+name = "voicestudio"
+path = "src/main.rs"
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "2.7", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
-tauri-plugin-opener = "2"
+log = "0.4"
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2.12", features = [] }
 tauri-plugin-dialog = "2"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-getrandom = "0.3"
+tauri-plugin-log = "2"
+tauri-plugin-opener = "2"
+tokio.workspace = true
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+vs-engine = { path = "../crates/vs-engine" }
+vs-studio = { path = "../crates/vs-studio" }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

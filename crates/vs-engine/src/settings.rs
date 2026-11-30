@@ -5,6 +5,7 @@ use std::sync::RwLock;
 
 use serde::{Deserialize, Serialize};
 
+use crate::config::GPU_CHOICES;
 use crate::error::{Error, Result};
 use crate::secrets::write_private;
 
@@ -19,8 +20,10 @@ pub struct Settings {
     pub keep_alive_interval_seconds: u64,
     /// Keep the Colab VM running after a job ends (otherwise it is released).
     pub keep_vm: bool,
-    /// Where job artifacts are saved; `None` = the app data folder.
-    pub artifacts_dir: Option<String>,
+    /// The GPU new jobs start with ("T4", "A100", ...).
+    pub default_gpu: String,
+    /// Ask for a High-RAM runtime by default.
+    pub high_mem: bool,
 }
 
 impl Default for Settings {
@@ -29,7 +32,8 @@ impl Default for Settings {
             keep_alive: true,
             keep_alive_interval_seconds: 60,
             keep_vm: false,
-            artifacts_dir: None,
+            default_gpu: "T4".to_owned(),
+            high_mem: false,
         }
     }
 }
@@ -41,8 +45,14 @@ pub struct SettingsPatch {
     pub keep_alive: Option<bool>,
     pub keep_alive_interval_seconds: Option<u64>,
     pub keep_vm: Option<bool>,
-    /// An empty string resets to the default folder.
-    pub artifacts_dir: Option<String>,
+    pub default_gpu: Option<String>,
+    pub high_mem: Option<bool>,
+}
+
+/// 	4,  A100  -> T4, A100; None for anything Colab does not offer.
+fn normalize_gpu(text: &str) -> Option<String> {
+    let upper = text.trim().to_ascii_uppercase();
+    GPU_CHOICES.iter().any(|choice| choice.eq_ignore_ascii_case(&upper)).then_some(upper)
 }
 
 pub struct SettingsStore {
@@ -60,6 +70,10 @@ impl SettingsStore {
                 settings.keep_alive_interval_seconds = settings
                     .keep_alive_interval_seconds
                     .clamp(MIN_KEEP_ALIVE_SECONDS, MAX_KEEP_ALIVE_SECONDS);
+                match normalize_gpu(&settings.default_gpu) {
+                    Some(gpu) => settings.default_gpu = gpu,
+                    None => settings.default_gpu = Settings::default().default_gpu,
+                }
                 settings
             })
             .unwrap_or_default();
@@ -87,9 +101,13 @@ impl SettingsStore {
         if let Some(keep_vm) = patch.keep_vm {
             next.keep_vm = keep_vm;
         }
-        if let Some(dir) = patch.artifacts_dir {
-            let dir = dir.trim().to_owned();
-            next.artifacts_dir = (!dir.is_empty()).then_some(dir);
+        if let Some(gpu) = patch.default_gpu {
+            next.default_gpu = normalize_gpu(&gpu).ok_or_else(|| {
+                Error::invalid(format!("The default GPU must be one of {GPU_CHOICES:?}."))
+            })?;
+        }
+        if let Some(high_mem) = patch.high_mem {
+            next.high_mem = high_mem;
         }
         write_private(&self.path, &serde_json::to_vec_pretty(&next)?)?;
         if let Ok(mut current) = self.current.write() {
@@ -114,17 +132,20 @@ mod tests {
             .update(SettingsPatch {
                 keep_alive_interval_seconds: Some(120),
                 keep_vm: Some(true),
-                artifacts_dir: Some("/tmp/out".into()),
+                default_gpu: Some(" a100 ".into()),
+                high_mem: Some(true),
                 ..SettingsPatch::default()
             })
             .unwrap();
         assert_eq!(updated.keep_alive_interval_seconds, 120);
         assert!(updated.keep_vm);
+        assert_eq!(updated.default_gpu, "A100");
+        assert!(updated.high_mem);
         assert_eq!(SettingsStore::load(path.clone()).get(), updated);
 
-        let reset = store
-            .update(SettingsPatch { artifacts_dir: Some(" ".into()), ..SettingsPatch::default() });
-        assert_eq!(reset.unwrap().artifacts_dir, None);
+        let bad_gpu = store
+            .update(SettingsPatch { default_gpu: Some("V100".into()), ..SettingsPatch::default() });
+        assert!(bad_gpu.is_err());
 
         assert!(store
             .update(SettingsPatch {
@@ -138,9 +159,10 @@ mod tests {
     fn a_tampered_file_is_sanitised() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("settings.json");
-        std::fs::write(&path, r#"{"keepAliveIntervalSeconds": 1}"#).unwrap();
+        std::fs::write(&path, r#"{"keepAliveIntervalSeconds": 1, "defaultGpu": "H200"}"#).unwrap();
         let settings = SettingsStore::load(path).get();
         assert_eq!(settings.keep_alive_interval_seconds, MIN_KEEP_ALIVE_SECONDS);
+        assert_eq!(settings.default_gpu, "T4");
         assert!(settings.keep_alive);
     }
 }

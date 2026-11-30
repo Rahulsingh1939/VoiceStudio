@@ -4,10 +4,12 @@
   "version": "0.1.0",
   "identifier": "dev.voicestudio.desktop",
   "build": {
-    "frontendDist": "../ui"
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
   },
   "app": {
-    "withGlobalTauri": true,
     "windows": [
       {
         "label": "main",
@@ -16,16 +18,35 @@
         "height": 900,
         "minWidth": 980,
         "minHeight": 640,
+        "center": true,
         "dragDropEnabled": false
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: http://127.0.0.1:*; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:*"
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob:",
+        "font-src": "'self' data:",
+        "connect-src": "ipc: http://ipc.localhost blob:",
+        "media-src": "'self' blob:",
+        "object-src": "'none'",
+        "base-uri": "'self'",
+        "form-action": "'none'",
+        "frame-ancestors": "'none'"
+      }
     }
   },
   "bundle": {
     "active": true,
     "targets": "all",
+    "category": "AudioVideo",
+    "shortDescription": "Voice cloning on Google Colab GPUs",
+    "longDescription": "VoiceStudio trains and runs voice-cloning models (F5-TTS, RVC) on your own Google Colab GPU. No Python install, no server: connect Google, pick audio, start training.",
+    "license": "MIT",
+    "licenseFile": "../LICENSE",
+    "homepage": "https://github.com/Rahulsingh1939/VoiceStudio",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -33,10 +54,23 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "resources": {
-      "../backend/voicestudio_backend/": "backend/voicestudio_backend/"
+    "linux": {
+      "appimage": {
+        "bundleMediaFramework": false
+      }
     },
-    "category": "AudioVideo",
-    "shortDescription": "Voice cloning on Google Colab GPUs"
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false
+      },
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      }
+    }
   }
 }

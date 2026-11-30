@@ -34,13 +34,20 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libdbus-1-dev pkg-config
+          sudo apt-get install -y libdbus-1-dev pkg-config libwebkit2gtk-4.1-dev librsvg2-dev patchelf
 
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
 
       - uses: Swatinem/rust-cache@v2
+
+      # 	auri::generate_context! embeds the built frontend, so the folder must exist
+      # before the app crate compiles. The frontend job replaces this stub with the real build.
+      - name: Frontend placeholder
+        run: |
+          mkdir -p dist
+          [ -f dist/index.html ] || echo '<!doctype html><title>VoiceStudio</title>' > dist/index.html
 
       - name: clippy
         run: |

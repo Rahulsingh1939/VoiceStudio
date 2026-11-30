@@ -20,7 +20,8 @@ use crate::runner::{LineSink, Runner};
 /// Log lines kept in memory per job (the full log stays in `log.txt`).
 pub const MAX_MEMORY_LOG: usize = 5000;
 
-const AUDIO_EXTENSIONS: &[&str] = &[
+/// File types accepted for audio inputs.
+pub const AUDIO_EXTENSIONS: &[&str] = &[
     "wav", "mp3", "m4a", "flac", "ogg", "aac", "opus", "wma", "aiff", "aif", "webm", "mp4", "mkv",
 ];
 

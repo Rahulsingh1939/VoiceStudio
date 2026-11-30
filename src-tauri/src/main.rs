@@ -1,6 +1,6 @@
-// Prevents an extra console window on Windows in release builds.
+// Release builds on Windows must not open a console window next to the app.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    voicestudio_lib::run()
+    voicestudio_lib::run();
 }

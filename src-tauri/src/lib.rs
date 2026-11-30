@@ -1,81 +1,137 @@
-mod backend;
+//! The VoiceStudio desktop shell.
+//!
+//! A thin adapter between the webview and `vs-studio`: IPC commands, native
+//! dialogs and window setup. The logic lives in `crates/` so it is tested
+//! without a window. No server is started and no port is opened (apart from
+//! the one-shot loopback listener of the Google sign-in).
 
-use std::path::PathBuf;
+mod commands;
+mod dialogs;
+mod state;
 
-use backend::Backend;
-use serde::Serialize;
-use tauri::{Manager, RunEvent, State};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-#[derive(Serialize)]
-struct BackendInfo {
-    url: String,
-    token: String,
-    data_dir: String,
-}
+use tauri::{Emitter, Manager, RunEvent};
+use vs_engine::config::Endpoints;
+use vs_engine::paths::AppPaths;
+use vs_engine::{Engine, EngineOptions};
+use vs_studio::{ColabRunner, EventSink, JobEvent, JobManager};
 
-/// Connection details for the local Python backend (called once by the UI on load).
-#[tauri::command]
-fn backend_info(backend: State<'_, Backend>) -> BackendInfo {
-    BackendInfo {
-        url: backend.url.clone(),
-        token: backend.token.clone(),
-        data_dir: backend.data_dir.display().to_string(),
+use crate::state::AppState;
+
+/// The webview event job progress is pushed on.
+const JOB_EVENT: &str = "job-event";
+
+/// Development and test builds read `VS_*` overrides (mock Google, isolated
+/// data folder, no keychain, logged instead of opened URLs). Release builds
+/// ignore them.
+fn dev_env(name: &str) -> Option<String> {
+    if cfg!(debug_assertions) {
+        std::env::var(name).ok().filter(|value| !value.is_empty())
+    } else {
+        None
     }
 }
 
-/// Copy a downloaded model / audio file to a location the user picked in the save dialog.
-#[tauri::command]
-fn export_artifact(backend: State<'_, Backend>, src: String, dest: String) -> Result<(), String> {
-    let src = backend.contained_path(&src)?;
-    if !src.is_file() {
-        return Err("not a file".into());
-    }
-    std::fs::copy(&src, &dest).map_err(|e| format!("could not save to {dest}: {e}"))?;
-    Ok(())
-}
+fn build_state(app: &tauri::AppHandle) -> Result<AppState, Box<dyn std::error::Error>> {
+    let paths = match dev_env("VS_DATA_DIR") {
+        Some(root) => AppPaths::under(Path::new(&root)),
+        None => AppPaths {
+            data_dir: app.path().app_data_dir()?,
+            config_dir: app.path().app_config_dir()?,
+            cache_dir: app.path().app_cache_dir()?,
+        },
+    };
+    let endpoints = if cfg!(debug_assertions) {
+        Endpoints::default().with_overrides(dev_env)
+    } else {
+        Endpoints::default()
+    };
+    let engine = Arc::new(Engine::new(EngineOptions {
+        paths,
+        endpoints,
+        use_keychain: dev_env("VS_NO_KEYCHAIN").is_none(),
+        oauth_client: None,
+        sessions_file: None,
+    })?);
 
-/// Show a downloaded file in the system file manager.
-#[tauri::command]
-fn reveal_path(backend: State<'_, Backend>, path: String) -> Result<(), String> {
-    let p = backend.contained_path(&path)?;
-    tauri_plugin_opener::reveal_item_in_dir(p).map_err(|e| e.to_string())
-}
-
-fn backend_dir(app: &tauri::App) -> PathBuf {
-    if let Some(dir) = std::env::var_os("VOICESTUDIO_BACKEND_DIR") {
-        return PathBuf::from(dir);
-    }
-    // Bundled builds ship the backend package as a resource.
-    if let Ok(res) = app.path().resource_dir() {
-        let bundled = res.join("backend");
-        if bundled.join("voicestudio_backend").is_dir() && !cfg!(debug_assertions) {
-            return bundled;
+    let handle = app.clone();
+    let events: EventSink = Arc::new(move |event: JobEvent| {
+        if let Err(error) = handle.emit(JOB_EVENT, &event) {
+            log::debug!("Could not deliver a job event: {error}");
         }
-    }
-    // Development: the backend lives next to src-tauri in the repo.
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("backend")
+    });
+    let jobs = JobManager::new(
+        engine.paths.data_dir.join("jobs"),
+        Arc::new(ColabRunner::new(engine.sessions.clone())),
+        events,
+    )?;
+    Ok(AppState::new(engine, jobs, dev_env("VS_E2E_OPEN_LOG").map(PathBuf::from)))
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
+fn log_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
+    tauri_plugin_log::Builder::new()
+        .clear_targets()
+        .target(Target::new(TargetKind::Stdout))
+        .target(Target::new(TargetKind::LogDir { file_name: Some("voicestudio".into()) }))
+        .level(log::LevelFilter::Info)
+        // Chatty dependencies stay at warnings.
+        .level_for("hyper", log::LevelFilter::Warn)
+        .level_for("rustls", log::LevelFilter::Warn)
+        .level_for("tungstenite", log::LevelFilter::Warn)
+        .max_file_size(5 * 1024 * 1024)
+        .rotation_strategy(RotationStrategy::KeepOne)
+        .build()
+}
+
+/// Build and run the application.
 pub fn run() {
     let app = tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
+        .plugin(log_plugin())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
-            let data_dir = app.path().app_data_dir()?;
-            let dir = backend_dir(app);
-            let backend = Backend::spawn(&dir, &data_dir)?;
-            app.manage(backend);
+            let state = build_state(app.handle())?;
+            let engine = state.engine.clone();
+            app.manage(state);
+            log::info!("VoiceStudio {} started", vs_engine::VERSION);
+            // Reconnect to runtimes that survived the last session.
+            tauri::async_runtime::spawn(async move { engine.resume().await });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![backend_info, export_artifact, reveal_path])
+        .invoke_handler(tauri::generate_handler![
+            commands::app_info,
+            commands::frameworks_get,
+            commands::open_url,
+            commands::auth_status,
+            commands::auth_connect,
+            commands::auth_cancel,
+            commands::auth_disconnect,
+            commands::account_get,
+            commands::quota_get,
+            commands::settings_get,
+            commands::settings_update,
+            commands::jobs_list,
+            commands::job_get,
+            commands::job_logs,
+            commands::job_create,
+            commands::job_cancel,
+            commands::job_delete,
+            commands::voices_list,
+            commands::pick_file,
+            commands::artifact_export,
+            commands::artifact_reveal,
+            commands::artifact_bytes,
+        ])
         .build(tauri::generate_context!())
-        .expect("error while building VoiceStudio");
+        .expect("VoiceStudio failed to start");
 
     app.run(|handle, event| {
         if let RunEvent::Exit = event {
-            if let Some(b) = handle.try_state::<Backend>() {
-                b.shutdown();
+            if let Some(state) = handle.try_state::<AppState>() {
+                state.shutdown();
             }
         }
     });

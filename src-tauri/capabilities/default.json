@@ -1,11 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions for the main VoiceStudio window",
+  "description": "Capabilities of the main window. Dialogs, links and files go through Rust commands, so the webview needs no plugin permissions.",
   "windows": ["main"],
-  "permissions": [
-    "core:default",
-    "opener:default",
-    "dialog:allow-save"
-  ]
+  "permissions": ["core:default"]
 }
