@@ -279,3 +279,6 @@ code.cmd { display: block; background: #f8fafc; border: 1px solid var(--border-s
 .toast { background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); max-width: 380px; }
 .toast.bad { background: #9f1239; }
 .boot { margin: auto; text-align: center; color: var(--muted); }
+
+/* React mounts inside #root; keep its children laid out as direct children of body. */
+#root { display: contents; }
