@@ -13,7 +13,11 @@ permissions:
   contents: read
 
 env:
-  CARGO_TERM_COLOR: always
+  CARGO_TERM_COLOR: never
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   rust:
@@ -39,15 +43,26 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: |
+          set -o pipefail
+          cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tee ci-clippy.log
 
       - name: test
-        run: cargo test --workspace
+        run: |
+          set -o pipefail
+          cargo test --workspace 2>&1 | tee ci-test.log
 
       # Last, so one run reports compile, lint and test results before style.
       - name: rustfmt
         if: always()
         run: cargo fmt --all --check
+
+      # Failures show up as annotations on the run (readable from the API).
+      - name: surface failures
+        if: failure()
+        run: |
+          bash .github/scripts/surface.sh "clippy (${{ matrix.os }})" ci-clippy.log
+          bash .github/scripts/surface.sh "test (${{ matrix.os }})" ci-test.log
 
   remote-scripts:
     name: remote scripts (python)
