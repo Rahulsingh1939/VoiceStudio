@@ -41,7 +41,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "category": "AudioVideo",
+    "category": "Music",
     "shortDescription": "Voice cloning on Google Colab GPUs",
     "longDescription": "VoiceStudio trains and runs voice-cloning models (F5-TTS, RVC) on your own Google Colab GPU. No Python install, no server: connect Google, pick audio, start training.",
     "license": "MIT",
