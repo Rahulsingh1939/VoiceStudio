@@ -19,6 +19,9 @@ jobs:
         with:
           components: rustfmt
       - run: cargo fmt --all
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libdbus-1-dev pkg-config
       - run: cargo generate-lockfile
         if: hashFiles('Cargo.lock') == ''
       - run: cargo fetch
