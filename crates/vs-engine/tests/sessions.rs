@@ -9,11 +9,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use common::{wait_until, Events};
+use serde_json::{json, Value};
 use vs_engine::config::RuntimeRequest;
 use vs_engine::runtime::TerminalEvent;
 use vs_engine::session::{SessionManager, DEFAULT_EXECUTE_TIMEOUT};
 use vs_engine::Error;
-use serde_json::{json, Value};
 
 fn request(name: &str) -> RuntimeRequest {
     RuntimeRequest { name: name.into(), ..RuntimeRequest::default() }

@@ -386,9 +386,10 @@ impl Kernel {
                     for dir in ["content/voicestudio", "content/voicestudio/outputs"] {
                         runtime.files.insert(dir.into(), MockFile::Directory);
                     }
-                    runtime
-                        .files
-                        .insert("content/voicestudio/outputs/speech.wav".into(), MockFile::Binary(wav));
+                    runtime.files.insert(
+                        "content/voicestudio/outputs/speech.wav".into(),
+                        MockFile::Binary(wav),
+                    );
                 }
             }
             let events = [

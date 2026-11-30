@@ -50,7 +50,6 @@ impl AppPaths {
     pub fn history_dir(&self) -> PathBuf {
         self.data_dir.join("history")
     }
-
 }
 
 #[cfg(test)]

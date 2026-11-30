@@ -1,13 +1,13 @@
 //! The engine facade the desktop shell drives: connection status (the green
 //! dot), account, settings, OAuth client changes and disconnecting.
 
+use serde_json::json;
 use vs_engine::auth::{OAuthClient, LOGIN_TIMEOUT};
 use vs_engine::config::{Endpoints, RuntimeRequest};
 use vs_engine::paths::AppPaths;
 use vs_engine::settings::SettingsPatch;
 use vs_engine::{Engine, EngineOptions, Error};
 use vs_mock_colab::MockGoogle;
-use serde_json::json;
 
 fn engine(mock: &MockGoogle, root: &std::path::Path) -> Engine {
     Engine::new(EngineOptions {

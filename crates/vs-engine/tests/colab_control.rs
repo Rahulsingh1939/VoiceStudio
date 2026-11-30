@@ -4,10 +4,10 @@
 
 mod common;
 
+use serde_json::{json, Value};
 use vs_engine::colab::{quota, resources, AuthType};
 use vs_engine::config::RuntimeRequest;
 use vs_engine::Error;
-use serde_json::{json, Value};
 
 fn request(gpu: Option<&str>, tpu: Option<&str>, high_mem: bool) -> RuntimeRequest {
     RuntimeRequest {
