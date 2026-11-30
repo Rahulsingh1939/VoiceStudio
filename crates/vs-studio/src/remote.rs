@@ -1,0 +1,16 @@
+//! The Python scripts that run on the Colab VM, embedded at compile time.
+
+pub const COMMON: &str = include_str!("../remote/common.py");
+
+/// A task script by file name (see `Task::scripts`).
+pub fn source(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "common.py" => COMMON,
+        "f5_tts_train.py" => include_str!("../remote/f5_tts_train.py"),
+        "f5_tts_infer.py" => include_str!("../remote/f5_tts_infer.py"),
+        "rvc_common.py" => include_str!("../remote/rvc_common.py"),
+        "rvc_train.py" => include_str!("../remote/rvc_train.py"),
+        "rvc_infer.py" => include_str!("../remote/rvc_infer.py"),
+        _ => return None,
+    })
+}
