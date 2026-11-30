@@ -1,0 +1,15 @@
+[package]
+name = "vs-studio"
+description = "VoiceStudio logic: frameworks, job manager and voice library."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+vs-engine = { path = "../vs-engine" }
+
+[lints]
+workspace = true

@@ -1,0 +1,39 @@
+name: Lockfile
+
+# There is no local Rust or Node toolchain (CI is the compiler). Push a change
+# to a `lockfile/*` branch and this job commits the regenerated lockfiles back
+# to that branch. Then fast-forward main to it.
+on:
+  push:
+    branches: ['lockfile/**']
+
+permissions:
+  contents: write
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo generate-lockfile
+        if: hashFiles('Cargo.lock') == ''
+      - run: cargo fetch
+      - uses: actions/setup-node@v4
+        if: hashFiles('package.json') != ''
+        with:
+          node-version: 22
+      - run: npm install --package-lock-only --ignore-scripts
+        if: hashFiles('package.json') != ''
+      - name: Commit lockfiles
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f Cargo.lock
+          [ -f package-lock.json ] && git add -f package-lock.json || true
+          if git diff --cached --quiet; then
+            echo "Lockfiles already up to date"
+          else
+            git commit -m "chore: update lockfiles"
+            git push
+          fi
