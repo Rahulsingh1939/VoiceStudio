@@ -156,7 +156,10 @@ impl Harness {
             keep_session: false,
             steps: None,
             params: json!({"epochs": 20}).as_object().cloned().unwrap_or_default(),
-            inputs: BTreeMap::from([("audio".to_owned(), InputSource::File(self.file("take1.wav")))]),
+            inputs: BTreeMap::from([(
+                "audio".to_owned(),
+                InputSource::File(self.file("take1.wav")),
+            )]),
         }
     }
 }
@@ -196,7 +199,10 @@ async fn a_training_job_runs_end_to_end_and_becomes_a_voice() {
     assert_eq!(job.state, JobState::Completed, "{:?}", job.error);
     assert_eq!(job.progress, 1.0);
     assert_eq!(job.gpu_info.as_ref().unwrap()["name"], "Fake T4");
-    assert_eq!(job.colab_url.as_deref(), Some(format!("https://colab.example/vs-{}", &job.id[..8]).as_str()));
+    assert_eq!(
+        job.colab_url.as_deref(),
+        Some(format!("https://colab.example/vs-{}", &job.id[..8]).as_str())
+    );
     assert_eq!(status(&job, "setup"), StepStatus::Done);
     assert_eq!(job.steps.iter().find(|s| s.id == "setup").unwrap().seconds, Some(1.5));
     assert_eq!(status(&job, "train"), StepStatus::Done);
@@ -268,7 +274,9 @@ async fn a_training_job_runs_end_to_end_and_becomes_a_voice() {
         .collect();
     assert_eq!(states.first(), Some(&JobState::Queued));
     assert_eq!(states.last(), Some(&JobState::Completed));
-    assert!(events.iter().any(|event| matches!(event, JobEvent::Log { line, .. } if line == "installing...")));
+    assert!(events
+        .iter()
+        .any(|event| matches!(event, JobEvent::Log { line, .. } if line == "installing...")));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -429,10 +437,8 @@ async fn invalid_requests_are_rejected_before_anything_starts() {
     cases.push(("not audio", request));
 
     let mut request = base(&h);
-    request.inputs = BTreeMap::from([(
-        "audio".to_owned(),
-        InputSource::File(h.dir.path().join("missing.wav")),
-    )]);
+    request.inputs =
+        BTreeMap::from([("audio".to_owned(), InputSource::File(h.dir.path().join("missing.wav")))]);
     cases.push(("file does not exist", request));
 
     let mut request = base(&h);
@@ -452,7 +458,8 @@ async fn invalid_requests_are_rejected_before_anything_starts() {
     let mut request = base(&h);
     request.task = "infer".into();
     request.params = Map::new();
-    request.inputs = BTreeMap::from([("voice".to_owned(), InputSource::Voice("nonexistent".into()))]);
+    request.inputs =
+        BTreeMap::from([("voice".to_owned(), InputSource::Voice("nonexistent".into()))]);
     cases.push(("unknown voice", request));
 
     for (what, request) in cases {

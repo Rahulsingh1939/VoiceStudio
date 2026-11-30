@@ -150,11 +150,8 @@ impl JobManager {
             return Err(Error::invalid(format!("GPU must be one of {GPU_CHOICES:?}.")));
         }
         let name: String = request.name.trim().chars().take(80).collect();
-        let name = if name.is_empty() {
-            format!("{} {}", framework.name, plan.task.label)
-        } else {
-            name
-        };
+        let name =
+            if name.is_empty() { format!("{} {}", framework.name, plan.task.label) } else { name };
 
         for key in request.inputs.keys() {
             if !plan.task.inputs.iter().any(|input| input.key == key) {
@@ -467,8 +464,7 @@ impl Inner {
 
         let mut created = false;
         let mut outcome: Result<()> = Ok(());
-        let cancelled_early =
-            tokio::time::timeout(Duration::ZERO, cancel.notified()).await.is_ok();
+        let cancelled_early = tokio::time::timeout(Duration::ZERO, cancel.notified()).await.is_ok();
         if cancelled_early {
             outcome = Err(Error::Cancelled);
         } else {
@@ -541,8 +537,11 @@ impl Inner {
             job.finished_at = Some(now());
             for step in &mut job.steps {
                 if step.status == StepStatus::Running {
-                    step.status =
-                        if state == JobState::Failed { StepStatus::Failed } else { StepStatus::Pending };
+                    step.status = if state == JobState::Failed {
+                        StepStatus::Failed
+                    } else {
+                        StepStatus::Pending
+                    };
                 }
             }
         });
@@ -610,7 +609,10 @@ impl Inner {
             let Ok(metadata) = tokio::fs::metadata(&local).await else {
                 return Err(Error::runtime(
                     None,
-                    format!("Download of {} reported success but no file was written.", artifact.name),
+                    format!(
+                        "Download of {} reported success but no file was written.",
+                        artifact.name
+                    ),
                 ));
             };
             this.update(id, true, |job| {
@@ -625,10 +627,7 @@ impl Inner {
             .snapshot(id)
             .is_some_and(|job| job.artifacts.iter().any(|a| a.primary && a.path.is_some()));
         if !produced {
-            return Err(Error::runtime(
-                None,
-                "The pipeline finished but produced no output file.",
-            ));
+            return Err(Error::runtime(None, "The pipeline finished but produced no output file."));
         }
         Ok(())
     }

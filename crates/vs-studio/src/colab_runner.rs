@@ -63,7 +63,8 @@ impl ColabRunner {
                         event.get(key).and_then(Value::as_str).unwrap_or_default().to_owned()
                     };
                     lock(&buffer).error = Some(format!("{}: {}", field("ename"), field("evalue")));
-                    for entry in event.get("traceback").and_then(Value::as_array).into_iter().flatten()
+                    for entry in
+                        event.get("traceback").and_then(Value::as_array).into_iter().flatten()
                     {
                         for line in strip_ansi(entry.as_str().unwrap_or_default()).lines() {
                             on_line(line.to_owned());
@@ -86,7 +87,8 @@ impl ColabRunner {
         let ok = reply.get("status").and_then(Value::as_str) == Some("ok");
         Ok(ExecOutcome {
             ok,
-            error: (!ok).then(|| error.unwrap_or_else(|| "the script stopped with an error".into())),
+            error: (!ok)
+                .then(|| error.unwrap_or_else(|| "the script stopped with an error".into())),
         })
     }
 
@@ -100,7 +102,10 @@ impl ColabRunner {
         let outcome = self.run_cell(session, code, HELPER_TIMEOUT, sink).await?;
         if !outcome.ok {
             let reason = outcome.error.unwrap_or_default();
-            return Err(Error::runtime(None, format!("A file transfer step failed on the VM: {reason}")));
+            return Err(Error::runtime(
+                None,
+                format!("A file transfer step failed on the VM: {reason}"),
+            ));
         }
         let lines = lock(&lines).clone();
         Ok(lines)
@@ -173,7 +178,10 @@ impl Runner for ColabRunner {
             .find_map(|line| line.strip_prefix(PARTS_MARKER))
             .and_then(|count| count.trim().parse::<usize>().ok())
             .ok_or_else(|| {
-                Error::runtime(None, "The VM did not report how many parts the file was split into.")
+                Error::runtime(
+                    None,
+                    "The VM did not report how many parts the file was split into.",
+                )
             })?;
         let mut out = tokio::fs::File::create(local).await?;
         let mut total = 0u64;
