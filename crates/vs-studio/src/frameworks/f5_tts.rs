@@ -15,7 +15,8 @@ fn train() -> Task {
     Task {
         id: "train",
         label: "Fine-tune voice",
-        description: "Fine-tune F5TTS_v1_Base on your recordings. Best with 10-60 min of clean speech.",
+        description:
+            "Fine-tune F5TTS_v1_Base on your recordings. Best with 10-60 min of clean speech.",
         scripts: &["f5_tts_train.py"],
         recommended_gpu: "A100",
         eta: "~20-60 min on A100/G4, several hours on T4",
@@ -26,14 +27,22 @@ fn train() -> Task {
             "One long recording of a single speaker (WAV, MP3, M4A, FLAC).",
         )],
         steps: vec![
-            Step::new("setup", "Install F5-TTS", "Clone F5-TTS and install dependencies on the VM."),
+            Step::new(
+                "setup",
+                "Install F5-TTS",
+                "Clone F5-TTS and install dependencies on the VM.",
+            ),
             Step::new(
                 "isolate_vocals",
                 "Isolate vocals (Demucs)",
                 "Strip music and background noise before training.",
             )
             .optional(false),
-            Step::new("normalize", "Normalize audio", "24 kHz mono, loudness-normalized to -16 LUFS."),
+            Step::new(
+                "normalize",
+                "Normalize audio",
+                "24 kHz mono, loudness-normalized to -16 LUFS.",
+            ),
             Step::new(
                 "transcribe",
                 "Slice & transcribe",
@@ -76,11 +85,18 @@ fn train() -> Task {
                 .advanced()
                 .help("0 = choose from GPU memory."),
             Param::new("language", "Transcription language", ParamKind::Select, json!("auto"))
-                .options(&["auto", "en", "zh", "hi", "es", "fr", "de", "ja", "ko", "pt", "ru", "it"])
+                .options(&[
+                    "auto", "en", "zh", "hi", "es", "fr", "de", "ja", "ko", "pt", "ru", "it",
+                ])
                 .help("F5TTS_v1_Base was pre-trained on English and Chinese."),
-            Param::new("whisper_model", "Whisper model", ParamKind::Select, json!("large-v3-turbo"))
-                .options(&["large-v3-turbo", "large-v3", "medium", "small"])
-                .advanced(),
+            Param::new(
+                "whisper_model",
+                "Whisper model",
+                ParamKind::Select,
+                json!("large-v3-turbo"),
+            )
+            .options(&["large-v3-turbo", "large-v3", "medium", "small"])
+            .advanced(),
             Param::new("min_clip_seconds", "Min clip length (s)", ParamKind::Float, json!(2.0))
                 .range(0.5, 10.0)
                 .advanced(),
@@ -105,7 +121,8 @@ fn infer() -> Task {
     Task {
         id: "infer",
         label: "Text to speech",
-        description: "Speak any text in a fine-tuned voice, or zero-shot from a short reference clip.",
+        description:
+            "Speak any text in a fine-tuned voice, or zero-shot from a short reference clip.",
         scripts: &["f5_tts_infer.py"],
         recommended_gpu: "T4",
         eta: "~3-6 min including setup",
@@ -136,17 +153,16 @@ fn infer() -> Task {
                 ParamKind::Textarea,
                 json!("Once upon a time, in a digital kingdom, there lived a little robot."),
             ),
-            Param::new("ref_text", "Reference transcript", ParamKind::Text, json!(""))
-                .help("Exact words spoken in the reference clip. Empty = transcribe automatically."),
+            Param::new("ref_text", "Reference transcript", ParamKind::Text, json!("")).help(
+                "Exact words spoken in the reference clip. Empty = transcribe automatically.",
+            ),
             Param::new("nfe_step", "Quality (NFE steps)", ParamKind::Int, json!(32))
                 .range(8.0, 64.0),
             Param::new("cfg_strength", "CFG strength", ParamKind::Float, json!(2.0))
                 .range(0.0, 10.0)
                 .step(0.1)
                 .advanced(),
-            Param::new("speed", "Speed", ParamKind::Float, json!(1.0))
-                .range(0.5, 2.0)
-                .step(0.05),
+            Param::new("speed", "Speed", ParamKind::Float, json!(1.0)).range(0.5, 2.0).step(0.05),
             Param::new("remove_silence", "Trim long silences", ParamKind::Bool, json!(false))
                 .advanced(),
             version(),

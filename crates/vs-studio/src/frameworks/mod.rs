@@ -465,9 +465,8 @@ mod tests {
     #[test]
     fn numeric_select_options_accept_numbers() {
         let framework = get("rvc").unwrap();
-        let plan = framework
-            .normalize("train", None, &params(json!({"sample_rate": 48000})))
-            .unwrap();
+        let plan =
+            framework.normalize("train", None, &params(json!({"sample_rate": 48000}))).unwrap();
         assert_eq!(plan.params["sample_rate"], json!("48000"));
     }
 
@@ -518,7 +517,10 @@ mod tests {
                 let path = dir.path().join(format!("{}_{}.py", framework.id, task.id));
                 std::fs::write(&path, &script).unwrap();
                 let status = std::process::Command::new(&python)
-                    .args(["-c", "import ast,sys; ast.parse(open(sys.argv[1], encoding='utf-8').read())"])
+                    .args([
+                        "-c",
+                        "import ast,sys; ast.parse(open(sys.argv[1], encoding='utf-8').read())",
+                    ])
                     .arg(&path)
                     .status()
                     .unwrap();

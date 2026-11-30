@@ -107,7 +107,8 @@ pub(super) fn definition() -> Framework {
         id: "rvc",
         name: "RVC (Applio)",
         category: "Retrieval-based voice conversion",
-        description: "Speech-to-speech conversion. Train a voice, then re-voice any recording or song.",
+        description:
+            "Speech-to-speech conversion. Train a voice, then re-voice any recording or song.",
         homepage: "https://github.com/IAHispano/Applio",
         tasks: vec![train(), infer()],
     }
