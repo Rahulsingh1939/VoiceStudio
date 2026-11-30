@@ -37,7 +37,7 @@ describe("app shell", () => {
   it("renders the sidebar, topbar and the clone page", async () => {
     resetFakeEngine();
     render(<App />);
-    expect(screen.getByText("Studio Precision")).toBeInTheDocument();
+    expect(await screen.findByText("Studio Precision")).toBeInTheDocument();
     for (const label of ["Voice Cloning", "Generate", "Voice Library", "Jobs", "Settings"]) {
       expect(screen.getByRole("link", { name: new RegExp(label) })).toBeInTheDocument();
     }
