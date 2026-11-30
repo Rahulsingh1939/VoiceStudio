@@ -12,7 +12,11 @@ fn into_path(path: FilePath) -> Result<PathBuf> {
 }
 
 /// Ask for one file. `None` when the user cancels.
-pub async fn pick_file(app: &AppHandle, label: &str, extensions: &[&str]) -> Result<Option<PathBuf>> {
+pub async fn pick_file(
+    app: &AppHandle,
+    label: &str,
+    extensions: &[&str],
+) -> Result<Option<PathBuf>> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     app.dialog().file().add_filter(label, extensions).pick_file(move |path| {
         let _ = tx.send(path);

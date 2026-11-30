@@ -207,7 +207,9 @@ pub fn resolve_inputs(
             }
             (None, None) => {}
             (Some(_), Some(_)) => {
-                return Err(Error::invalid(format!("Choose either a file or a voice for '{key}'.")));
+                return Err(Error::invalid(format!(
+                    "Choose either a file or a voice for '{key}'."
+                )));
             }
         }
     }
@@ -338,7 +340,9 @@ pub async fn artifact_bytes(
     let path = state.jobs.artifact_path(&job_id, &name)?;
     let size = tokio::fs::metadata(&path).await.map_err(Error::from)?.len();
     if size > MAX_PLAYBACK_BYTES {
-        return Err(Error::invalid("That file is too large to play here. Export it instead.").into());
+        return Err(
+            Error::invalid("That file is too large to play here. Export it instead.").into()
+        );
     }
     let bytes = tokio::fs::read(&path).await.map_err(Error::from)?;
     Ok(tauri::ipc::Response::new(bytes))
