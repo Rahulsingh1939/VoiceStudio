@@ -233,7 +233,8 @@ async fn a_training_job_runs_end_to_end_and_becomes_a_voice() {
 
     // It is now a voice in the library.
     let voices = h.manager.voices(Some("f5_tts"));
-    assert_eq!(voices.iter().map(|v| v.id.clone()).collect::<Vec<_>>(), [job.id.clone()]);
+    let ids: Vec<String> = voices.iter().map(|v| v.id.clone()).collect();
+    assert_eq!(ids, vec![job.id.clone()]);
     assert!(h.manager.voices(Some("rvc")).is_empty());
 
     // Text to speech with that voice uploads its model.
