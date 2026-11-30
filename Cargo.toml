@@ -1,13 +1,13 @@
 [workspace]
 resolver = "2"
-members = ["crates/vs-engine", "crates/vs-studio"]
+members = ["crates/vs-engine", "crates/vs-mock-colab", "crates/vs-studio"]
 # The legacy shell is replaced in a later task and re-added as a member then.
 exclude = ["src-tauri"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.90"
 license = "MIT"
 repository = "https://github.com/Rahulsingh1939/VoiceStudio"
 authors = ["VoiceStudio contributors"]

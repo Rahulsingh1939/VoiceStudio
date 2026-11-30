@@ -1,8 +1,28 @@
-//! VoiceStudio engine: Google OAuth, the Colab control plane and runtime
-//! access. Adapted from `nzap-core` (Apache-2.0, see NOTICE). It has no Tauri
-//! dependency, so it is tested with plain `cargo test` against a mock Colab.
+//! VoiceStudio engine.
+//!
+//! Adapted from `nzap-core` (Apache-2.0, see NOTICE), itself a Rust port of
+//! `colab-studio`, `google-colab-cli` and `colab-vscode`: Google OAuth, the
+//! Colab control plane, the runtime's Jupyter server, kernels and history.
+//! It has no Tauri dependency so the whole engine is testable with plain
+//! `cargo test` against `vs-mock-colab`.
 
-/// The engine version, shown in the About panel and the user agent.
+pub mod auth;
+pub mod colab;
+pub mod config;
+pub mod engine;
+pub mod error;
+pub mod history;
+pub mod http;
+pub mod paths;
+pub mod runtime;
+pub mod secrets;
+pub mod session;
+pub mod settings;
+
+pub use engine::{Engine, EngineOptions};
+pub use error::{Error, ErrorCode, ErrorPayload, Result};
+
+/// The engine version, reported in the About panel and user agent.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Service name under which secrets are stored in the OS keychain.
